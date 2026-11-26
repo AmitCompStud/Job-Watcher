@@ -1,0 +1,5 @@
+playwright
+pyyaml
+openpyxl
+google-genai
+# anthropic   <- only if you set provider: claude

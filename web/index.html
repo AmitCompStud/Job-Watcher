@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Job Watcher</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e7c86'/%3E%3Cpath d='M9 17l5 5 9-11' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style nonce="__NONCE__">
+:root{
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --bg:#f5f7f6; --surface:#ffffff; --ink:#1b2430; --muted:#5c6a77; --line:#dce2e6;
+  --accent:#0e7c86; --accent-ink:#ffffff; --accent-soft:#e2f1f2; --new:#d98e04; --danger:#b3412a;
+  --hover:rgba(14,124,134,.07); --toast-bg:#1b2430; --toast-ink:#f5f7f6; --toast-link:#7fd6dd;
+  --tile-bg:42% 91%; --tile-fg:55% 27%;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#11161b; --surface:#171d23; --ink:#e7ecf0; --muted:#98a5b1; --line:#27303a;
+    --accent:#3cc0c9; --accent-ink:#0b1216; --accent-soft:#12292c; --new:#f2b43a; --danger:#e8806a;
+    --hover:rgba(60,192,201,.09); --toast-bg:#e7ecf0; --toast-ink:#11161b; --toast-link:#0b6f78;
+    --tile-bg:30% 21%; --tile-fg:65% 79%;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);font-variant-numeric:tabular-nums}
+.skip{position:absolute;left:-999px;top:8px;background:var(--surface);padding:8px 12px;border-radius:8px;z-index:10}
+.skip:focus{left:8px}
+.wrap{max-width:940px;margin:0 auto;padding:0 20px 96px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+button,select,input{font:inherit;color:inherit}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:30px 0 16px}
+h1{font-size:21px;font-weight:650;letter-spacing:-.01em;margin:0;line-height:1.2}
+#status-line{margin:4px 0 0;color:var(--muted);font-size:14px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:9px;height:36px;padding:0 14px;cursor:pointer;font-weight:550}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06);color:var(--accent-ink)}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--muted);padding:0 8px}
+.btn.quiet:hover{color:var(--accent);border-color:transparent}
+
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:11px 13px;font-weight:550;color:var(--muted);cursor:pointer;white-space:nowrap;border-radius:0}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .n{font-weight:400;margin-left:7px;color:var(--muted)}
+.tab .flag{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--new);margin-left:7px;vertical-align:middle}
+
+.banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:10px 14px;background:var(--accent-soft);border-radius:10px}
+.banner[hidden]{display:none}
+
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 0 6px}
+.settings{max-width:760px;display:grid;gap:14px;padding:20px 0}
+.settings label{display:grid;gap:5px;font-weight:600}
+.settings textarea,.settings input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px}
+.settings textarea{min-height:90px;resize:vertical}
+.settings .check{display:flex;align-items:center;gap:9px}
+.tools[hidden]{display:none}
+.search{position:relative;flex:1 1 240px;min-width:0}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted);pointer-events:none}
+.search input{width:100%;height:38px;padding:0 12px 0 36px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.search input::placeholder{color:var(--muted)}
+select{height:38px;padding:0 30px 0 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);max-width:100%}
+.spacer{flex:1}
+
+ul.list{list-style:none;margin:0;padding:0}
+li.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 14px;align-items:start;padding:14px 8px;border-bottom:1px solid var(--line);
+  overflow:hidden;transition:max-height .22s ease,opacity .18s ease,padding .22s ease,border-color .22s ease}
+li.row:hover{background:var(--hover)}
+li.row.focused{box-shadow:inset 3px 0 0 var(--accent);background:var(--hover)}
+li.row.leaving{max-height:0!important;opacity:0;padding-top:0;padding-bottom:0;border-color:transparent}
+.tile{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:14px;font-weight:650;letter-spacing:.01em;
+  background:hsl(var(--h) var(--tile-bg));color:hsl(var(--h) var(--tile-fg));user-select:none}
+.main{min-width:0}
+.titleline{display:flex;align-items:baseline;gap:8px}
+a.title{font-size:16px;font-weight:600;line-height:1.35;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+a.title:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.newdot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--new);transform:translateY(-1px)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:1px 14px;margin-top:2px;font-size:14px;color:var(--muted)}
+.meta .company{color:var(--ink);font-weight:550}
+.meta .loc{display:inline-flex;align-items:center;gap:5px}
+.meta .loc svg{width:14px;height:14px;flex:none}
+.meta .unknown{font-style:italic}
+.note{margin-top:6px;padding:6px 10px;border-left:2px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;font-size:14px;overflow-wrap:anywhere}
+.noteedit{margin-top:8px;display:flex;gap:8px}
+.noteedit input{flex:1;min-width:0;height:34px;padding:0 10px;border:1px solid var(--accent);border-radius:8px;background:var(--surface)}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.when{font-size:13px;color:var(--muted);white-space:nowrap;line-height:22px}
+.actions{display:flex;gap:2px}
+.icon{appearance:none;width:34px;height:34px;display:grid;place-items:center;border:0;background:transparent;border-radius:9px;color:var(--muted);cursor:pointer}
+.icon svg{width:19px;height:19px}
+.icon:hover{background:var(--line);color:var(--ink)}
+.icon[aria-pressed=true]{color:var(--accent)}
+.icon.go:hover{color:var(--accent)}
+.icon.no:hover{color:var(--danger)}
+.textbtn{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;height:32px;padding:0 11px;cursor:pointer;font-size:14px;font-weight:550}
+.textbtn:hover{border-color:var(--accent);color:var(--accent)}
+
+.empty{padding:56px 12px;text-align:center;color:var(--muted)}
+.empty h2{margin:0 0 6px;font-size:17px;color:var(--ink);font-weight:600}
+.empty p{margin:0 auto;max-width:46ch}
+.lead{margin:16px 2px 4px;color:var(--muted);max-width:70ch}
+h2.sec{margin:26px 2px 4px;font-size:15px;font-weight:650}
+p.hint{margin:0 2px 8px;color:var(--muted);font-size:14px;max-width:70ch}
+.srow{display:flex;justify-content:space-between;gap:14px;padding:11px 8px;border-bottom:1px solid var(--line)}
+.srow .nm{font-weight:600}
+.srow .why{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.srow a{color:var(--accent);white-space:nowrap}
+
+#toast{position:fixed;left:20px;bottom:20px;z-index:20;display:flex;align-items:center;gap:16px;max-width:min(540px,calc(100vw - 40px));
+  padding:12px 14px 12px 16px;border-radius:11px;background:var(--toast-bg);color:var(--toast-ink);box-shadow:0 10px 30px rgba(0,0,0,.28)}
+#toast[hidden]{display:none}
+#toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast button{appearance:none;border:0;background:none;font-weight:650;color:var(--toast-link);cursor:pointer;padding:4px 6px;border-radius:6px}
+#toast.error{background:var(--danger);color:#fff}
+
+footer.keys{margin-top:34px;display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--muted);font-size:13px}
+kbd{font:inherit;font-size:12px;padding:0 6px;margin-right:5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface);color:var(--ink)}
+
+@media (max-width:640px){
+  .wrap{padding:0 14px 90px}
+  header.top{padding-top:22px}
+  li.row{grid-template-columns:40px minmax(0,1fr);padding:14px 4px}
+  .side{grid-column:2;flex-direction:row;align-items:center;justify-content:space-between;margin-top:4px}
+  .icon{width:40px;height:40px}
+  .tools{gap:8px}
+  .search{flex:1 1 100%}
+  .tools label:not(.search){flex:1 1 40%;min-width:0}
+  .tools select{width:100%}
+  .spacer{display:none}
+  #markseen{flex:1 1 100%;text-align:right;height:30px}
+  header.top{align-items:flex-start}
+  #status-line{max-width:24ch}
+  #toast{left:12px;right:12px;bottom:12px;max-width:none}
+  footer.keys{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#list">Skip to the list</a>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Job Watcher</h1>
+      <p id="status-line">Loading</p>
+    </div>
+    <button class="btn" id="refresh" type="button">Refresh</button>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Sections" id="tabs"></div>
+  <div class="banner" id="banner" hidden>
+    <span id="banner-text"></span>
+    <button class="btn primary" id="banner-show" type="button">Show</button>
+  </div>
+
+  <div class="tools" id="tools" hidden>
+    <label class="search">
+      <span class="vh">Search postings</span>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Search postings" autocomplete="off">
+    </label>
+    <label><span class="vh">Company</span><select id="company"></select></label>
+    <label><span class="vh">Sort</span>
+      <select id="sort">
+        <option value="newest">Newest first</option>
+        <option value="company">Company A to Z</option>
+        <option value="score">Best fit first</option>
+      </select>
+    </label>
+    <span class="spacer"></span>
+    <button class="btn quiet" id="markseen" type="button" hidden>Mark all as seen</button>
+  </div>
+
+  <main id="list" tabindex="-1"></main>
+
+  <footer class="keys" id="keys" hidden>
+    <span><kbd>J</kbd><kbd>K</kbd>move</span>
+    <span><kbd>O</kbd>open</span>
+    <span><kbd>S</kbd>save</span>
+    <span><kbd>A</kbd>applied</span>
+    <span><kbd>X</kbd>dismiss</span>
+    <span><kbd>/</kbd>search</span>
+  </footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button type="button" id="toast-undo">Undo</button></div>
+<noscript><p style="padding:20px">Job Watcher needs JavaScript. It runs entirely on your computer.</p></noscript>
+
+<script nonce="__NONCE__">
+"use strict";
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const state = { view: "jobs", items: [], sites: null, settings: null, summary: null, q: "", company: "", sort: "newest", focusId: null, knownLatest: 0, editing: null };
+
+/* ---------- small helpers ---------- */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const ICONS = {
+  star: "M10 2.9l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.6l-4.3 2.4.9-4.8L3.1 7.9l4.8-.6z",
+  check: "M4.5 10.5l3.7 3.7 7.3-8",
+  x: "M5.5 5.5l9 9M14.5 5.5l-9 9",
+  note: "M4 16h3l8.2-8.2a1.6 1.6 0 000-2.3l-.7-.7a1.6 1.6 0 00-2.3 0L4 13v3zM11 6l3 3",
+  undo: "M7 5.5L3.5 9 7 12.5M4 9h8.5a3.5 3.5 0 010 7H10",
+  pin: "M10 17.5s5-4.6 5-8.5a5 5 0 10-10 0c0 3.9 5 8.5 5 8.5zM10 10.5a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z",
+};
+function icon(name, filled) {
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 20 20"); svg.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", ICONS[name]); p.setAttribute("fill", filled ? "currentColor" : "none"); p.setAttribute("stroke", "currentColor");
+  p.setAttribute("stroke-width", "1.7"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round");
+  svg.append(p); return svg;
+}
+function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : "#"; }
+function hue(name) { let n = 7; for (const c of name) n = (n * 31 + c.codePointAt(0)) % 360; return n; }
+function initials(name) {
+  const w = name.split(/[\s\-_.]+/).filter(Boolean);
+  const s = w.length >= 2 ? w[0][0] + w[1][0] : (w[0] || "?").slice(0, 2);
+  return s.toUpperCase();
+}
+function relTime(iso) {
+  const t = Date.parse(iso); if (!t) return "";
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 90) return "just now";
+  const m = s / 60; if (m < 60) return Math.round(m) + " min ago";
+  const hr = m / 60; if (hr < 24) return Math.round(hr) + " h ago";
+  const d = hr / 24; if (d < 2) return "yesterday";
+  if (d < 14) return Math.floor(d) + " days ago";
+  return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+function clip(s, n) { return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-Job-Watcher": "1" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  let data = null; try { data = await r.json(); } catch (_) {}
+  if (!r.ok) throw new Error((data && data.error) || "Request failed (" + r.status + ")");
+  return data;
+}
+
+/* ---------- toast ---------- */
+let toastTimer = null, toastUndo = null;
+function toast(message, undo, isError) {
+  clearTimeout(toastTimer);
+  const el = $("toast");
+  el.className = isError ? "error" : "";
+  $("toast-text").textContent = message;
+  toastUndo = undo || null;
+  $("toast-undo").hidden = !undo;
+  el.hidden = false;
+  toastTimer = setTimeout(() => { el.hidden = true; toastUndo = null; }, isError ? 6000 : 8000);
+}
+$("toast-undo").addEventListener("click", async () => {
+  const fn = toastUndo; $("toast").hidden = true; toastUndo = null;
+  if (fn) { try { await fn(); } catch (e) { toast(e.message, null, true); } }
+});
+
+/* ---------- loading ---------- */
+async function load() {
+  const view = state.view;
+  try {
+    const url = view === "settings" ? "/api/preferences" : view === "sites" ? "/api/sites" : view === "unverified" ? "/api/unverified" : "/api/postings?view=" + view;
+    const [summary, data] = await Promise.all([api("/api/summary"), api(url)]);
+    if (view !== state.view) return;
+    state.summary = summary;
+    if (view === "settings") state.settings = data;
+    else if (view === "sites") state.sites = data;
+    else state.items = data.items;
+    if (view === "jobs") state.knownLatest = summary.latest_id;
+    $("banner").hidden = true;
+    render();
+  } catch (e) {
+    renderError(e);
+  }
+}
+async function refreshSummary() {
+  try { state.summary = await api("/api/summary"); renderHeader(); renderTabs(); } catch (_) {}
+}
+function renderError(e) {
+  $("tools").hidden = true; $("keys").hidden = true;
+  $("status-line").textContent = "Can't reach Job Watcher";
+  $("list").replaceChildren(h("div", { class: "empty" },
+    h("h2", { text: "The Job Watcher window seems to be closed" }),
+    h("p", { text: "Start it again with start_ui.bat (or: py ui.py), then press Retry." }),
+    h("p", {}, h("button", { class: "btn primary", type: "button", onclick: load }, "Retry"))));
+}
+
+/* ---------- header, tabs ---------- */
+function renderHeader() {
+  const s = state.summary; if (!s) return;
+  const last = s.last_run ? "Last checked " + relTime(s.last_run) + "." : "The watcher hasn't run yet.";
+  $("status-line").textContent = s.jobs + (s.jobs === 1 ? " open posting. " : " open postings. ") + last;
+  document.title = (s.unviewed ? "(" + s.unviewed + ") " : "") + "Job Watcher";
+}
+const TABS = [["jobs", "Jobs", "jobs"], ["applied", "Applied", "applied"], ["dismissed", "Dismissed", "dismissed"], ["unverified", "Unverified", "unverified"], ["sites", "Sites", null], ["settings", "Settings", null]];
+function renderTabs() {
+  const s = state.summary || {};
+  $("tabs").replaceChildren(...TABS.map(([id, label, key]) => h("button", {
+    class: "tab", role: "tab", type: "button", "aria-selected": String(state.view === id), id: "tab-" + id,
+    onclick: () => switchView(id),
+  }, label, key !== null && s[key] !== undefined ? h("span", { class: "n", text: s[key] }) : null,
+     id === "sites" && s.sites_attention ? h("span", { class: "flag", title: s.sites_attention + " site(s) need a manual look", role: "img", "aria-label": s.sites_attention + " sites need attention" }) : null)));
+}
+function switchView(id) {
+  if (state.view === id) return;
+  state.view = id; state.q = ""; state.company = ""; state.focusId = null; state.editing = null;
+  $("q").value = "";
+  history.replaceState(null, "", "#" + id);
+  state.items = []; render(); load();
+}
+
+/* ---------- list rendering ---------- */
+function visible() {
+  let xs = state.items.slice();
+  const q = state.q.trim().toLowerCase();
+  if (q) xs = xs.filter((p) => [p.title, p.company, p.location, p.note].join(" ").toLowerCase().includes(q));
+  if (state.company) xs = xs.filter((p) => p.company === state.company);
+  if (state.sort === "company") xs.sort((a, b) => a.company.localeCompare(b.company) || b.id - a.id);
+  else if (state.sort === "score") xs.sort((a, b) => b.score - a.score || b.id - a.id);
+  return xs;
+}
+function render() {
+  renderHeader(); renderTabs();
+  const isList = ["jobs", "applied", "dismissed", "unverified"].includes(state.view);
+  $("tools").hidden = !isList;
+  $("keys").hidden = !["jobs", "applied", "dismissed"].includes(state.view);
+  $("markseen").hidden = !(state.view === "jobs" && state.summary && state.summary.unviewed > 0);
+  if (state.view === "settings") return renderSettings();
+  if (state.view === "sites") return renderSites();
+  const companies = [...new Set(state.items.map((p) => p.company))].sort((a, b) => a.localeCompare(b));
+  if (state.company && !companies.includes(state.company)) state.company = "";
+  $("company").replaceChildren(h("option", { value: "", text: "All companies" }), ...companies.map((c) => h("option", { value: c, text: c })));
+  $("company").value = state.company;
+  const xs = visible();
+  const intro = state.view === "unverified" ? h("p", { class: "lead", text: "These student or intern postings matched, but the page showed no location and has no Israel filter, so they weren't added to your jobs. If one is in Israel, add it." }) : null;
+  if (!xs.length) return $("list").replaceChildren(...[intro, emptyState()].filter(Boolean));
+  $("list").replaceChildren(...[intro, h("ul", { class: "list", id: "rows" }, xs.map(state.view === "unverified" ? unverifiedRow : row))].filter(Boolean));
+  applyFocus(false);
+}
+function renderSettings() {
+  $("list").replaceChildren();
+  if (!state.settings) return $("list").append(h("p", { class: "hint", text: "Loading preferences…" }));
+  const p = state.settings;
+  const field = (label, id, value, rows = 0) => {
+    const input = rows ? h("textarea", { id, name: id }, Array.isArray(value) ? value.join("\n") : String(value)) : h("input", { id, name: id, value: String(value) });
+    return h("label", {}, label, input);
+  };
+  const list = (key) => (p[key] || []).join("\n");
+  const form = h("form", { class: "settings", onsubmit: saveSettings },
+    h("h2", { text: "Job preferences" }),
+    h("p", { class: "hint", text: "Changes are saved on this computer and used the next time the watcher runs." }),
+    field("Roles and skills you want", "looking_for", p.looking_for, 5),
+    field("Roles or fields to avoid", "avoid", p.avoid, 3),
+    field("Preferred locations", "preferred_area", list("preferred_area"), 3),
+    h("label", { class: "check" }, h("input", { id: "only_preferred_area", type: "checkbox", ...(p.only_preferred_area ? { checked: true } : {}) }), "Only include jobs in these preferred locations"),
+    field("Student or internship words to look for", "student_keywords", list("student_keywords"), 3),
+    field("Allowed location words", "required_location_keywords", list("required_location_keywords"), 4),
+    field("Job title words to exclude", "exclude_title_keywords", list("exclude_title_keywords"), 2),
+    field("Minimum match score (0–10)", "min_score", p.min_score),
+    h("button", { class: "btn primary", type: "submit" }, "Save preferences"));
+  $("list").append(form);
+}
+async function saveSettings(e) {
+  e.preventDefault();
+  const value = (id) => $(id).value;
+  const lines = (id) => value(id).split(/[\n,]/).map((x) => x.trim()).filter(Boolean);
+  const data = { ...state.settings, looking_for: value("looking_for"), avoid: value("avoid"),
+    preferred_area: lines("preferred_area"), only_preferred_area: $("only_preferred_area").checked,
+    student_keywords: lines("student_keywords"), required_location_keywords: lines("required_location_keywords"),
+    exclude_title_keywords: lines("exclude_title_keywords"), min_score: Number(value("min_score")) };
+  try { await api("/api/preferences", data); state.settings = data; toast("Preferences saved", null, false); }
+  catch (err) { toast(err.message, null, true); }
+}
+function emptyState() {
+  const filtered = state.q || state.company;
+  const texts = {
+    jobs: ["No open postings", "New matches appear here after each run of the watcher. Dismiss the ones that aren't relevant and they won't come back."],
+    applied: ["Nothing marked as applied yet", "Press the check mark on a posting when you've applied. It moves here."],
+    dismissed: ["Nothing dismissed yet", "Dismissed postings wait here so you can restore them. They are never added again."],
+    unverified: ["Nothing to check", "Postings whose location couldn't be verified would be listed here."],
+  };
+  const [t, p] = filtered ? ["Nothing matches your search", "Try a different word, or clear the company filter."] : texts[state.view];
+  return h("div", { class: "empty" }, h("h2", { text: t }), h("p", { text: p }));
+}
+function tile(company) {
+  const el = h("div", { class: "tile", "aria-hidden": "true", text: initials(company) });
+  el.style.setProperty("--h", String(hue(company)));  // set through the style API: inline style attributes are blocked by the page's security policy
+  return el;
+}
+function titleLink(p, extra) {
+  return h("a", { class: "title", href: safeUrl(p.url), target: "_blank", rel: "noopener noreferrer", text: p.title, onclick: () => { if (extra) extra(); } });
+}
+function row(p) {
+  const isNew = !p.viewed && p.status !== "dismissed";
+  const loc = p.location
+    ? h("span", { class: "loc" }, icon("pin"), p.location)
+    : h("span", { class: "loc unknown" }, "Location not listed");
+  const actions = [];
+  if (p.status === "dismissed") {
+    actions.push(h("button", { class: "textbtn", type: "button", onclick: () => setStatus(p, "open", "Restored") }, "Restore"));
+  } else if (p.status === "applied") {
+    actions.push(h("button", { class: "textbtn", type: "button", onclick: () => setStatus(p, "open", "Moved back to Jobs") }, "Move back"));
+    actions.push(noteBtn(p), dismissBtn(p));
+  } else {
+    actions.push(
+      h("button", { class: "icon", type: "button", "aria-pressed": String(p.status === "saved"), title: "Save for later (S)", "aria-label": "Save for later", onclick: () => toggleSave(p) }, icon("star", p.status === "saved")),
+      h("button", { class: "icon go", type: "button", title: "I applied (A)", "aria-label": "Mark as applied", onclick: () => setStatus(p, "applied", "Marked as applied") }, icon("check")),
+      noteBtn(p), dismissBtn(p));
+  }
+  const li = h("li", { class: "row", "data-id": p.id },
+    tile(p.company),
+    h("div", { class: "main" },
+      h("div", { class: "titleline" }, isNew ? h("span", { class: "newdot", title: "New", role: "img", "aria-label": "New" }) : null,
+        titleLink(p, () => { if (!p.viewed) { p.viewed = true; api("/api/postings/" + p.id, { viewed: true }).then(refreshSummary).catch(() => {}); } })),
+      h("div", { class: "meta" }, h("span", { class: "company", text: p.company }), loc,
+        p.score > 0 ? h("span", { title: "How well the AI thinks it fits your preferences" }, "Fit " + p.score + "/10") : null),
+      p.note && state.editing !== p.id ? h("div", { class: "note", text: p.note }) : null,
+      state.editing === p.id ? noteEditor(p) : null),
+    h("div", { class: "side" }, h("time", { class: "when", datetime: p.found_at, title: p.found_at.replace("T", " ").replace("Z", " UTC"), text: relTime(p.found_at) }),
+      h("div", { class: "actions" }, actions)));
+  li.addEventListener("mousedown", () => { state.focusId = p.id; });
+  return li;
+}
+function noteBtn(p) { return h("button", { class: "icon", type: "button", title: "Add a note", "aria-label": "Add a note", onclick: () => { state.editing = p.id; render(); const i = document.querySelector(".noteedit input"); if (i) i.focus(); } }, icon("note", !!p.note)); }
+function dismissBtn(p) { return h("button", { class: "icon no", type: "button", title: "Not relevant: dismiss (X)", "aria-label": "Dismiss, not relevant", onclick: () => setStatus(p, "dismissed", "Dismissed") }, icon("x")); }
+function noteEditor(p) {
+  const input = h("input", { type: "text", maxlength: "300", value: p.note || "", placeholder: "A note only you can see", "aria-label": "Note" });
+  let done = false;
+  const save = async () => {
+    if (done) return; done = true;
+    const text = input.value.trim();
+    state.editing = null;
+    if (text !== (p.note || "")) {
+      try { const r = await api("/api/postings/" + p.id, { note: text }); p.note = r.note; } catch (e) { toast(e.message, null, true); }
+    }
+    render();
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } if (e.key === "Escape") { done = true; state.editing = null; render(); } });
+  input.addEventListener("blur", save);
+  return h("div", { class: "noteedit" }, input);
+}
+function unverifiedRow(p) {
+  return h("li", { class: "row", "data-id": p.id },
+    tile(p.company),
+    h("div", { class: "main" }, h("div", { class: "titleline" }, titleLink(p)),
+      h("div", { class: "meta" }, h("span", { class: "company", text: p.company }), h("span", { class: "loc unknown" }, "Location not shown on the page"))),
+    h("div", { class: "side" }, h("time", { class: "when", datetime: p.found_at, text: relTime(p.found_at) }),
+      h("div", { class: "actions" },
+        h("button", { class: "textbtn", type: "button", onclick: () => unverifiedAction(p, "promote") }, "It's in Israel: add"),
+        h("button", { class: "icon no", type: "button", title: "Dismiss", "aria-label": "Dismiss", onclick: () => unverifiedAction(p, "dismiss") }, icon("x")))));
+}
+
+/* ---------- actions ---------- */
+function leave(id) {
+  const li = document.querySelector('li.row[data-id="' + id + '"]');
+  if (!li || reduceMotion) return Promise.resolve();
+  li.style.maxHeight = li.offsetHeight + "px"; void li.offsetHeight; li.classList.add("leaving");
+  return new Promise((res) => setTimeout(res, 230));
+}
+function nextFocusAfter(id) {
+  const xs = visible(); const i = xs.findIndex((p) => p.id === id);
+  const n = xs[i + 1] || xs[i - 1]; return n ? n.id : null;
+}
+async function setStatus(p, status, label) {
+  const prev = p.status;
+  try { await api("/api/postings/" + p.id, { status }); } catch (e) { return toast(e.message, null, true); }
+  const nextId = nextFocusAfter(p.id);
+  await leave(p.id);
+  state.items = state.items.filter((x) => x.id !== p.id);
+  if (state.focusId === p.id) state.focusId = nextId;
+  render(); refreshSummary();
+  toast(label + ": " + clip(p.title, 60), async () => { await api("/api/postings/" + p.id, { status: prev }); await load(); });
+}
+async function toggleSave(p) {
+  const status = p.status === "saved" ? "open" : "saved";
+  try { const r = await api("/api/postings/" + p.id, { status }); Object.assign(p, r); } catch (e) { return toast(e.message, null, true); }
+  render(); refreshSummary();
+}
+async function unverifiedAction(p, action) {
+  try { await api("/api/unverified/" + p.id, { action }); } catch (e) { return toast(e.message, null, true); }
+  await leave(p.id);
+  state.items = state.items.filter((x) => x.id !== p.id);
+  render(); refreshSummary();
+  toast(action === "promote" ? "Added to your jobs: " + clip(p.title, 50) : "Dismissed: " + clip(p.title, 50),
+    action === "dismiss" ? async () => { await api("/api/unverified/" + p.id, { action: "restore" }); await load(); } : null);
+}
+$("markseen").addEventListener("click", async () => {
+  try { await api("/api/postings/mark-seen", {}); } catch (e) { return toast(e.message, null, true); }
+  state.items.forEach((p) => { p.viewed = true; }); await refreshSummary(); render();
+});
+
+/* ---------- sites tab ---------- */
+function renderSites() {
+  const s = state.sites; $("keys").hidden = true; $("tools").hidden = true;
+  if (!s) return $("list").replaceChildren(h("div", { class: "empty" }, h("p", { text: "Loading" })));
+  const sec = (title, hint, rows, build) => rows.length ? [h("h2", { class: "sec", text: title + " (" + rows.length + ")" }), h("p", { class: "hint", text: hint }), ...rows.map(build)] : [];
+  const link = (r) => h("a", { href: safeUrl(r.url), target: "_blank", rel: "noopener noreferrer", text: "Open" });
+  const srow = (r, why) => h("div", { class: "srow" }, h("div", {}, h("div", { class: "nm", text: r.name }), h("div", { class: "why", text: why })), link(r));
+  const parts = [
+    ...sec("Can't be read, check these yourself", "The page didn't load, is blocked, or has nothing the watcher can read.", s.broken, (r) => srow(r, r.error.replace(/^\w+(Error|Exception):\s*/, ""))),
+    ...sec("Loads, but no job links were visible", "Either nothing matches this link's filter right now, or the page hides its jobs from the watcher. Open it once to see.", s.nojobs, (r) => srow(r, r.n_links + " links on the page")),
+    ...sec("Not checked yet", "The watcher hasn't finished these (for example it hit the AI's limit). They are tried again on the next run.", [...s.pending, ...s.never], (r) => srow(r, "")),
+    ...sec("Working", "These were read successfully.", s.working, (r) => srow(r, r.n_jobish + " job-style links" + (r.via_api ? " (via Workday)" : ""))),
+  ];
+  $("list").replaceChildren(...(parts.length ? parts : [h("div", { class: "empty" }, h("h2", { text: "No sites yet" }), h("p", { text: "Add career pages to companies.csv and run the watcher." }))]));
+}
+
+/* ---------- keyboard ---------- */
+function applyFocus(scroll) {
+  document.querySelectorAll("li.row.focused").forEach((e) => e.classList.remove("focused"));
+  if (state.focusId === null) return;
+  const li = document.querySelector('li.row[data-id="' + state.focusId + '"]');
+  if (li) { li.classList.add("focused"); if (scroll) li.scrollIntoView({ block: "nearest" }); }
+}
+function current() { return state.items.find((p) => p.id === state.focusId) || null; }
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) { if (e.key === "Escape" && t.id === "q") { t.value = ""; state.q = ""; t.blur(); render(); } return; }
+  if (!["jobs", "applied", "dismissed"].includes(state.view)) return;
+  const xs = visible(); const i = xs.findIndex((p) => p.id === state.focusId);
+  const k = e.key.toLowerCase(), p = current();
+  if (k === "j" || k === "arrowdown") { e.preventDefault(); if (xs.length) { state.focusId = xs[Math.min(i + 1, xs.length - 1)].id; applyFocus(true); } }
+  else if (k === "k" || k === "arrowup") { e.preventDefault(); if (xs.length) { state.focusId = xs[Math.max(i - 1, 0)].id; applyFocus(true); } }
+  else if (k === "/") { e.preventDefault(); $("q").focus(); }
+  else if (p && k === "x" && p.status !== "dismissed") setStatus(p, "dismissed", "Dismissed");
+  else if (p && k === "a" && p.status !== "dismissed" && p.status !== "applied") setStatus(p, "applied", "Marked as applied");
+  else if (p && k === "s" && (p.status === "open" || p.status === "saved")) toggleSave(p);
+  else if (p && (k === "o" || k === "enter")) { const a = document.querySelector('li.row[data-id="' + p.id + '"] a.title'); if (a) a.click(); }
+});
+
+/* ---------- wiring ---------- */
+$("q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
+$("company").addEventListener("change", (e) => { state.company = e.target.value; render(); });
+$("sort").addEventListener("change", (e) => { state.sort = e.target.value; render(); });
+$("refresh").addEventListener("click", load);
+$("banner-show").addEventListener("click", load);
+setInterval(async () => {
+  try {
+    const s = await api("/api/summary"); state.summary = s; renderHeader(); renderTabs();
+    if (state.view === "jobs" && s.latest_id > state.knownLatest) {
+      $("banner-text").textContent = "New postings were found since you opened this page.";
+      $("banner").hidden = false;
+    }
+  } catch (_) {}
+}, 30000);
+
+const start = location.hash.slice(1);
+if (TABS.some((t) => t[0] === start)) state.view = start;
+renderTabs(); load();
+</script>
+</body>
+</html>

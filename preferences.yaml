@@ -1,0 +1,14 @@
+# Public starter preferences. Customize these in Settings; changes are saved locally.
+looking_for: Student roles and Internship opportunities in technology, including software, security, data, IT, and engineering.
+avoid: Non-technical roles and full-time senior or management positions.
+preferred_area: []
+only_preferred_area: false
+student_keywords: [student, intern, internship, co-op, סטודנט, התמחות, מתמחה]
+required_location_keywords: []
+unknown_location: url_hint
+exclude_title_keywords: [senior, principal, director]
+min_score: 6
+max_notifications_per_run: 15
+first_run_notify: false
+provider: auto
+expand_sections: true
